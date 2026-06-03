@@ -11,7 +11,24 @@ const mimeTypes = {
   ".js": "text/javascript; charset=utf-8",
 };
 
-const publicFiles = new Set(["/index.html", "/styles.css", "/app.js"]);
+const publicFiles = new Map([
+  ["/index.html", "index.html"],
+  ["/verify.html", "verify.html"],
+  ["/styles.css", "styles.css"],
+  ["/app.js", "app.js"],
+  ["/verify.js", "verify.js"],
+]);
+
+function getPublicFile(pathname) {
+  if (pathname.includes("\0")) return null;
+
+  const segments = pathname.split("/");
+  if (segments.includes("..")) return null;
+
+  const normalizedPath = path.posix.normalize(pathname);
+  const route = normalizedPath === "/" ? "/index.html" : normalizedPath;
+  return publicFiles.get(route) || null;
+}
 
 function sendFile(response, filePath) {
   fs.readFile(filePath, (error, content) => {
@@ -32,11 +49,20 @@ function sendFile(response, filePath) {
 }
 
 const server = http.createServer((request, response) => {
-  const requestUrl = new URL(request.url, `http://${request.headers.host}`);
-  const pathname = decodeURIComponent(requestUrl.pathname);
-  const requestedFile = pathname === "/" ? "/index.html" : path.normalize(pathname);
+  const rawPath = request.url.split(/[?#]/, 1)[0];
+  let pathname;
 
-  if (!publicFiles.has(requestedFile)) {
+  try {
+    pathname = decodeURIComponent(rawPath);
+  } catch {
+    response.writeHead(400, { "content-type": "text/plain; charset=utf-8" });
+    response.end("Bad request");
+    return;
+  }
+
+  const requestedFile = getPublicFile(pathname);
+
+  if (!requestedFile) {
     response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
     response.end("Not found");
     return;

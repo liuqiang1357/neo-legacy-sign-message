@@ -23,6 +23,11 @@
             </div>
           </div>
 
+          <nav class="page-nav" aria-label="页面导航">
+            <a class="page-link active" href="./index.html">签名</a>
+            <a class="page-link" href="./verify.html">验签</a>
+          </nav>
+
           <div class="connection-summary" id="connectionSummary">
             <span class="status-dot" id="statusDot" aria-hidden="true"></span>
             <div>
@@ -37,7 +42,7 @@
               <dd id="providerName">-</dd>
             </div>
             <div>
-              <dt>Network</dt>
+              <dt>Chain</dt>
               <dd id="networkName">-</dd>
             </div>
             <div>
@@ -52,10 +57,6 @@
             <div>
               <p class="eyebrow">NeoLine Neo Legacy Wallet</p>
               <h2 id="signerTitle">连接钱包并签名消息</h2>
-            </div>
-            <div class="network-control" role="group" aria-label="选择 Neo2 网络">
-              <button class="network-button active" type="button" data-chain-id="1">MainNet</button>
-              <button class="network-button" type="button" data-chain-id="2">TestNet</button>
             </div>
           </header>
 
@@ -73,14 +74,22 @@
             </button>
           </div>
 
+          <div class="chain-alert" id="chainAlert" role="status" aria-live="polite">
+            <div>
+              <p class="chain-alert-title" id="chainAlertTitle">需要 Neo2 MainNet</p>
+              <p class="chain-alert-detail" id="chainAlertDetail">如果 NeoLine 当前在 N3，请先切换到 Neo2 MainNet。</p>
+            </div>
+            <button class="secondary-button" id="switchNetworkButton" type="button" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4V1L8 5l4 4V6a6 6 0 0 1 5.7 4.1l1.9-.6A8 8 0 0 0 12 4Zm-5.7 9.9-1.9.6A8 8 0 0 0 12 20v3l4-4-4-4v3a6 6 0 0 1-5.7-4.1Z"></path>
+              </svg>
+              切换到 Neo2 MainNet
+            </button>
+          </div>
+
           <form class="message-form" id="messageForm">
             <label class="field-label" for="messageInput">Message</label>
             <textarea id="messageInput" name="message" rows="9" spellcheck="false" placeholder="输入要签名的消息"></textarea>
-
-            <label class="json-toggle">
-              <input id="jsonMode" type="checkbox">
-              <span>按 JSON object 签名</span>
-            </label>
 
             <div class="form-actions">
               <button class="primary-button sign-button" id="signButton" type="submit" disabled>
@@ -101,12 +110,20 @@
             <p class="eyebrow">Signature Result</p>
             <h2 id="resultTitle">签名结果</h2>
           </div>
-          <button class="secondary-button" id="copyResultButton" type="button" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M8 7a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3v-2a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-7a1 1 0 0 0-1 1H8Zm-5 3a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-7Zm3-1a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1H6Z"></path>
-            </svg>
-            复制 JSON
-          </button>
+          <div class="result-actions">
+            <button class="secondary-button" id="openVerifyButton" type="button" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm0 2.1 6 2.25V11c0 3.9-2.4 7.55-6 8.85C8.4 18.55 6 14.9 6 11V6.35l6-2.25Zm-1 10.2 5.3-5.3 1.4 1.4-6.7 6.7-3.7-3.7 1.4-1.4 2.3 2.3Z"></path>
+              </svg>
+              去验签
+            </button>
+            <button class="secondary-button" id="copyResultButton" type="button" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 7a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3v-2a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-7a1 1 0 0 0-1 1H8Zm-5 3a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-7Zm3-1a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1H6Z"></path>
+              </svg>
+              复制 JSON
+            </button>
+          </div>
         </header>
 
         <div class="result-grid">
