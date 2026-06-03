@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Neo Legacy Message Signer</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="workspace">
+        <aside class="status-panel" aria-label="钱包状态">
+          <div class="brand-lockup">
+            <svg class="brand-mark" viewBox="0 0 64 64" role="img" aria-label="Neo Legacy">
+              <path d="M12 16 34 7l18 9v33l-22 9-18-9V16Z" fill="#58bf73"></path>
+              <path d="m34 7 18 9-22 9-18-9 22-9Z" fill="#9edb66"></path>
+              <path d="M30 25 52 16v33l-22 9V25Z" fill="#2f8f67"></path>
+              <path d="M12 16v33l18 9V25L12 16Z" fill="#1f6d8b"></path>
+            </svg>
+            <div>
+              <p class="eyebrow">Neo2 dAPI</p>
+              <h1>Legacy Sign Message</h1>
+            </div>
+          </div>
+
+          <div class="connection-summary" id="connectionSummary">
+            <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+            <div>
+              <p class="summary-title" id="connectionTitle">等待 NeoLine</p>
+              <p class="summary-detail" id="connectionDetail">请在安装 NeoLine 扩展的浏览器中打开此页面。</p>
+            </div>
+          </div>
+
+          <dl class="meta-list">
+            <div>
+              <dt>Provider</dt>
+              <dd id="providerName">-</dd>
+            </div>
+            <div>
+              <dt>Network</dt>
+              <dd id="networkName">-</dd>
+            </div>
+            <div>
+              <dt>Account</dt>
+              <dd id="accountAddress">-</dd>
+            </div>
+          </dl>
+        </aside>
+
+        <section class="signer-panel" aria-labelledby="signerTitle">
+          <header class="panel-header">
+            <div>
+              <p class="eyebrow">NeoLine Neo Legacy Wallet</p>
+              <h2 id="signerTitle">连接钱包并签名消息</h2>
+            </div>
+            <div class="network-control" role="group" aria-label="选择 Neo2 网络">
+              <button class="network-button active" type="button" data-chain-id="1">MainNet</button>
+              <button class="network-button" type="button" data-chain-id="2">TestNet</button>
+            </div>
+          </header>
+
+          <div class="actions-row">
+            <button class="primary-button" id="connectButton" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 7h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8Zm0 2a2 2 0 0 0 0 4h10a2 2 0 0 0 0-4H7Zm1 3h8v-2H8v2Z"></path>
+              </svg>
+              <span id="connectButtonText">连接 NeoLine</span>
+            </button>
+            <button class="icon-button" id="switchAccountButton" type="button" title="切换账户" aria-label="切换账户" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M16 3 21 8l-5 5V9H7a3 3 0 0 0-3 3H2a5 5 0 0 1 5-5h9V3Zm-8 18-5-5 5-5v4h9a3 3 0 0 0 3-3h2a5 5 0 0 1-5 5H8v4Z"></path>
+              </svg>
+            </button>
+          </div>
+
+          <form class="message-form" id="messageForm">
+            <label class="field-label" for="messageInput">Message</label>
+            <textarea id="messageInput" name="message" rows="9" spellcheck="false" placeholder="输入要签名的消息"></textarea>
+
+            <label class="json-toggle">
+              <input id="jsonMode" type="checkbox">
+              <span>按 JSON object 签名</span>
+            </label>
+
+            <div class="form-actions">
+              <button class="primary-button sign-button" id="signButton" type="submit" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M17.7 3.3a1 1 0 0 1 1.4 0l1.6 1.6a1 1 0 0 1 0 1.4l-9.9 9.9-4.2 1.4 1.4-4.2 9.7-10.1ZM5 20h14v2H5a3 3 0 0 1-3-3V5h2v14a1 1 0 0 0 1 1Z"></path>
+                </svg>
+                签名
+              </button>
+              <p class="inline-status" id="inlineStatus" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </section>
+      </section>
+
+      <section class="result-panel" aria-labelledby="resultTitle">
+        <header class="result-header">
+          <div>
+            <p class="eyebrow">Signature Result</p>
+            <h2 id="resultTitle">签名结果</h2>
+          </div>
+          <button class="secondary-button" id="copyResultButton" type="button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 7a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3v-2a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-7a1 1 0 0 0-1 1H8Zm-5 3a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-7Zm3-1a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1H6Z"></path>
+            </svg>
+            复制 JSON
+          </button>
+        </header>
+
+        <div class="result-grid">
+          <div>
+            <span>Public Key</span>
+            <code id="resultPublicKey">-</code>
+          </div>
+          <div>
+            <span>Salt</span>
+            <code id="resultSalt">-</code>
+          </div>
+          <div>
+            <span>Original Message</span>
+            <code id="resultMessage">-</code>
+          </div>
+          <div>
+            <span>Signed Data</span>
+            <code id="resultData">-</code>
+          </div>
+        </div>
+
+        <pre class="raw-result" id="rawResult" aria-label="原始签名返回 JSON">尚未签名。</pre>
+      </section>
+    </main>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>
