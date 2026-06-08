@@ -9,7 +9,7 @@
   ],
   "routes": [
     { "src": "/", "dest": "/index.html" },
-    { "src": "/verify", "dest": "/verify.html" },
+    { "src": "/verify/?", "dest": "/verify.html" },
     { "src": "/verify.html", "dest": "/verify.html" },
     { "src": "/(.*)", "dest": "/$1" }
   ]
