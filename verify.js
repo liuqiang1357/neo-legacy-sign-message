@@ -7,6 +7,12 @@ const state = {
   neoline: null,
   provider: null,
   accountPreviewRequest: 0,
+  verificationResult: null,
+};
+
+const uiTextState = {
+  status: null,
+  inline: null,
 };
 
 const elements = {
@@ -24,19 +30,62 @@ const elements = {
   verificationRawResult: document.querySelector("#verificationRawResult"),
 };
 
+function t(key, params = {}) {
+  return window.neoLegacyI18n?.t(key, params) || key;
+}
+
 function setStatus(kind, title, detail = "") {
   elements.statusDot.className = `status-dot ${kind}`;
   elements.connectionTitle.textContent = title;
   elements.connectionDetail.textContent = detail;
+  uiTextState.status = null;
+}
+
+function setStatusKey(kind, titleKey, detailKey = "", params = {}) {
+  uiTextState.status = { kind, titleKey, detailKey, params };
+  elements.statusDot.className = `status-dot ${kind}`;
+  elements.connectionTitle.textContent = t(titleKey, params);
+  elements.connectionDetail.textContent = detailKey ? t(detailKey, params) : "";
 }
 
 function setInlineStatus(message, kind = "") {
   elements.inlineStatus.textContent = message;
   elements.inlineStatus.className = `inline-status ${kind}`;
+  uiTextState.inline = null;
+}
+
+function setInlineStatusKey(messageKey, kind = "", params = {}) {
+  uiTextState.inline = { messageKey, kind, params };
+  elements.inlineStatus.textContent = messageKey ? t(messageKey, params) : "";
+  elements.inlineStatus.className = `inline-status ${kind}`;
+}
+
+function setInlineError(error) {
+  uiTextState.inline = { error, kind: "error" };
+  elements.inlineStatus.textContent = formatError(error);
+  elements.inlineStatus.className = "inline-status error";
+}
+
+function retranslateDynamicText() {
+  if (uiTextState.status) {
+    const { kind, titleKey, detailKey, params = {} } = uiTextState.status;
+    elements.statusDot.className = `status-dot ${kind}`;
+    elements.connectionTitle.textContent = t(titleKey, params);
+    elements.connectionDetail.textContent = detailKey ? t(detailKey, params) : "";
+  }
+
+  if (uiTextState.inline) {
+    const { messageKey, kind, params = {}, error } = uiTextState.inline;
+    elements.inlineStatus.textContent = error ? formatError(error) : messageKey ? t(messageKey, params) : "";
+    elements.inlineStatus.className = `inline-status ${kind}`;
+  }
+
+  renderVerificationResult(state.verificationResult);
 }
 
 function formatError(error) {
-  if (!error) return "Unknown error";
+  if (window.neoLegacyI18n?.formatError) return window.neoLegacyI18n.formatError(error);
+  if (!error) return t("shared.error.unknown");
   if (typeof error === "string") return error;
 
   const parts = [];
@@ -52,7 +101,7 @@ function formatError(error) {
 
 function createNeoLineInstance() {
   if (!window.NEOLine || typeof window.NEOLine.Init !== "function") {
-    throw new Error("NeoLine Neo2 dAPI is not available.");
+    throw new Error(t("shared.error.neo2Unavailable"));
   }
 
   return new window.NEOLine.Init();
@@ -71,7 +120,7 @@ function waitForNeoLine(timeoutMs = 8000) {
   return new Promise((resolve, reject) => {
     const timeoutId = window.setTimeout(() => {
       window.removeEventListener(READY_EVENT, onReady);
-      reject(new Error("NeoLine Neo2 dAPI was not detected. Install NeoLine and reload."));
+      reject(new Error(t("shared.error.neo2Timeout")));
     }, timeoutMs);
 
     function onReady() {
@@ -108,7 +157,7 @@ function normalizeStringField(value) {
 function hexToBytes(hex) {
   const normalized = String(hex || "").replace(/^0x/i, "").replace(/\s+/g, "");
   if (!normalized || normalized.length % 2 !== 0 || !/^[\da-f]+$/i.test(normalized)) {
-    throw new Error("publicKey 不是有效的 hex。");
+    throw new Error(t("verify.error.invalidPublicKeyHex"));
   }
 
   const bytes = new Uint8Array(normalized.length / 2);
@@ -143,7 +192,7 @@ function normalizePublicKey(publicKey) {
     return concatBytes(new Uint8Array([prefix]), bytes.slice(1, 33));
   }
 
-  throw new Error("publicKey 必须是 33-byte compressed 或 65-byte uncompressed 公钥。");
+  throw new Error(t("verify.error.invalidPublicKeyFormat"));
 }
 
 async function sha256(bytes) {
@@ -315,12 +364,12 @@ async function deriveNeo2AddressFromPublicKey(publicKey) {
 function parseSignatureJson() {
   const raw = elements.signatureJsonInput.value.trim();
   if (!raw) {
-    throw new Error("请先粘贴签名结果 JSON。");
+    throw new Error(t("verify.error.missingJson"));
   }
 
   const signature = JSON.parse(raw);
   if (!signature || Array.isArray(signature) || typeof signature !== "object") {
-    throw new Error("签名结果必须是 JSON object。");
+    throw new Error(t("verify.error.notObject"));
   }
 
   return {
@@ -334,9 +383,9 @@ function parseSignatureJson() {
 function getVerificationPayload() {
   const signature = parseSignatureJson();
 
-  if (!signature.publicKey) throw new Error("签名结果缺少 publicKey。");
-  if (!signature.data) throw new Error("签名结果缺少 data。");
-  if (!signature.message) throw new Error("签名结果缺少 message。");
+  if (!signature.publicKey) throw new Error(t("verify.error.missingPublicKey"));
+  if (!signature.data) throw new Error(t("verify.error.missingData"));
+  if (!signature.message) throw new Error(t("verify.error.missingMessage"));
 
   return {
     message: `${signature.salt}${signature.message}`,
@@ -362,12 +411,21 @@ async function updateAccountPreview() {
 }
 
 function renderVerificationResult(result) {
+  if (!result) {
+    elements.verificationResult.className = "verification-result";
+    const badge = elements.verificationResult.querySelector(".verification-badge");
+    badge.className = "verification-badge pending";
+    badge.textContent = t("verify.result.pending");
+    elements.verificationRawResult.textContent = "-";
+    return;
+  }
+
   const matched = Boolean(result?.result ?? result);
   const badge = elements.verificationResult.querySelector(".verification-badge");
   elements.verificationResult.classList.toggle("valid", matched);
   elements.verificationResult.classList.toggle("invalid", !matched);
   badge.className = `verification-badge ${matched ? "valid" : "invalid"}`;
-  badge.textContent = matched ? "验签通过" : "验签失败";
+  badge.textContent = t(matched ? "verify.result.valid" : "verify.result.invalid");
   elements.verificationRawResult.textContent = JSON.stringify(result, null, 2);
 }
 
@@ -384,20 +442,21 @@ async function verifyMessage(event) {
   try {
     const payload = getVerificationPayload();
     await updateAccountPreview();
-    setInlineStatus("正在请求 NeoLine 验签...");
+    setInlineStatusKey("verify.inline.verifying");
     state.neoline = await waitForNeoLine();
     await refreshProviderInfo();
 
     if (typeof state.neoline.verifyMessage !== "function") {
-      throw new Error("NeoLine provider does not expose verifyMessage.");
+      throw new Error(t("verify.error.verifyUnsupported"));
     }
 
     const result = await state.neoline.verifyMessage(payload);
     const matched = Boolean(result?.result ?? result);
+    state.verificationResult = result;
     renderVerificationResult(result);
-    setInlineStatus("验签完成。", matched ? "success" : "error");
+    setInlineStatusKey("verify.inline.done", matched ? "success" : "error");
   } catch (error) {
-    setInlineStatus(formatError(error), "error");
+    setInlineError(error);
   } finally {
     elements.verifyButton.disabled = false;
   }
@@ -407,10 +466,8 @@ function clearSignature() {
   elements.signatureJsonInput.value = "";
   state.accountPreviewRequest += 1;
   elements.accountAddress.textContent = "-";
-  elements.verificationResult.className = "verification-result";
-  elements.verificationResult.querySelector(".verification-badge").className = "verification-badge pending";
-  elements.verificationResult.querySelector(".verification-badge").textContent = "未验签";
-  elements.verificationRawResult.textContent = "-";
+  state.verificationResult = null;
+  renderVerificationResult(null);
   setInlineStatus("");
   localStorage.removeItem(SAVED_SIGNATURE_KEY);
 }
@@ -432,16 +489,20 @@ function bindUiEvents() {
 async function boot() {
   bindUiEvents();
   loadSavedSignature();
+  setStatusKey("warning", "verify.status.waiting.title", "verify.status.waiting.detail");
+  renderVerificationResult(null);
 
   try {
     state.neoline = await waitForNeoLine(2500);
     await refreshProviderInfo();
-    setStatus("ready", "NeoLine 已就绪", "可以粘贴签名结果并验签。");
-    setInlineStatus("NeoLine dAPI 已加载。", "success");
+    setStatusKey("ready", "verify.status.ready.title", "verify.status.ready.detail");
+    setInlineStatusKey("verify.inline.loaded", "success");
   } catch {
-    setStatus("error", "未检测到 NeoLine", "安装 NeoLine 扩展后刷新页面。");
-    setInlineStatus("未检测到 NeoLine Neo2 dAPI。", "error");
+    setStatusKey("error", "verify.status.notDetected.title", "verify.status.notDetected.detail");
+    setInlineStatusKey("verify.inline.neo2Missing", "error");
   }
 }
+
+window.addEventListener("neoLegacyLanguageChange", retranslateDynamicText);
 
 boot();

@@ -3,13 +3,13 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Neo Legacy Message Signer</title>
+    <title data-i18n="sign.documentTitle">Neo Legacy 消息签名</title>
     <link rel="stylesheet" href="./styles.css">
   </head>
   <body>
     <main class="app-shell">
       <section class="workspace">
-        <aside class="status-panel" aria-label="钱包状态">
+        <aside class="status-panel" data-i18n-aria-label="sign.aria.walletStatus" aria-label="钱包状态">
           <div class="brand-lockup">
             <svg class="brand-mark" viewBox="0 0 64 64" role="img" aria-label="Neo Legacy">
               <path d="M12 16 34 7l18 9v33l-22 9-18-9V16Z" fill="#58bf73"></path>
@@ -19,14 +19,19 @@
             </svg>
             <div>
               <p class="eyebrow">Neo2 dAPI</p>
-              <h1>Legacy Sign Message</h1>
+              <h1 data-i18n="sign.title">Legacy 消息签名</h1>
             </div>
           </div>
 
-          <nav class="page-nav" aria-label="页面导航">
-            <a class="page-link active" href="./index.html">签名</a>
-            <a class="page-link" href="./verify.html">验签</a>
+          <nav class="page-nav" data-i18n-aria-label="nav.label" aria-label="页面导航">
+            <a class="page-link active" href="./index.html" data-i18n="nav.sign">签名</a>
+            <a class="page-link" href="./verify.html" data-i18n="nav.verify">验签</a>
           </nav>
+
+          <div class="language-switch" data-i18n-aria-label="language.label" aria-label="语言" role="group">
+            <button class="language-option" type="button" data-lang-option="zh" data-i18n="language.zh">中文</button>
+            <button class="language-option" type="button" data-lang-option="en" data-i18n="language.en">EN</button>
+          </div>
 
           <div class="connection-summary" id="connectionSummary">
             <span class="status-dot" id="statusDot" aria-hidden="true"></span>
@@ -38,15 +43,15 @@
 
           <dl class="meta-list">
             <div>
-              <dt>Provider</dt>
+              <dt data-i18n="meta.provider">钱包</dt>
               <dd id="providerName">-</dd>
             </div>
             <div>
-              <dt>Chain</dt>
+              <dt data-i18n="meta.chain">链</dt>
               <dd id="networkName">-</dd>
             </div>
             <div>
-              <dt>Account</dt>
+              <dt data-i18n="meta.account">账户</dt>
               <dd id="accountAddress">-</dd>
             </div>
           </dl>
@@ -55,8 +60,8 @@
         <section class="signer-panel" aria-labelledby="signerTitle">
           <header class="panel-header">
             <div>
-              <p class="eyebrow">NeoLine Neo Legacy Wallet</p>
-              <h2 id="signerTitle">连接钱包并签名消息</h2>
+              <p class="eyebrow" data-i18n="sign.panelEyebrow">NeoLine Neo2 Legacy 钱包</p>
+              <h2 id="signerTitle" data-i18n="sign.panelTitle">连接钱包并签名消息</h2>
             </div>
           </header>
 
@@ -67,7 +72,7 @@
               </svg>
               <span id="connectButtonText">连接 NeoLine</span>
             </button>
-            <button class="icon-button" id="switchAccountButton" type="button" title="切换账户" aria-label="切换账户" disabled>
+            <button class="icon-button" id="switchAccountButton" type="button" data-i18n-title="sign.action.switchAccount" data-i18n-aria-label="sign.action.switchAccount" title="切换账户" aria-label="切换账户" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M16 3 21 8l-5 5V9H7a3 3 0 0 0-3 3H2a5 5 0 0 1 5-5h9V3Zm-8 18-5-5 5-5v4h9a3 3 0 0 0 3-3h2a5 5 0 0 1-5 5H8v4Z"></path>
               </svg>
@@ -83,20 +88,20 @@
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 4V1L8 5l4 4V6a6 6 0 0 1 5.7 4.1l1.9-.6A8 8 0 0 0 12 4Zm-5.7 9.9-1.9.6A8 8 0 0 0 12 20v3l4-4-4-4v3a6 6 0 0 1-5.7-4.1Z"></path>
               </svg>
-              切换到 Neo2 MainNet
+              <span data-i18n="sign.action.switchNetwork">切换到 Neo2 MainNet</span>
             </button>
           </div>
 
           <form class="message-form" id="messageForm">
-            <label class="field-label" for="messageInput">Message</label>
-            <textarea id="messageInput" name="message" rows="9" spellcheck="false" placeholder="输入要签名的消息"></textarea>
+            <label class="field-label" for="messageInput" data-i18n="sign.form.message">消息</label>
+            <textarea id="messageInput" name="message" rows="9" spellcheck="false" data-i18n-placeholder="sign.form.placeholder" placeholder="输入要签名的消息"></textarea>
 
             <div class="form-actions">
               <button class="primary-button sign-button" id="signButton" type="submit" disabled>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M17.7 3.3a1 1 0 0 1 1.4 0l1.6 1.6a1 1 0 0 1 0 1.4l-9.9 9.9-4.2 1.4 1.4-4.2 9.7-10.1ZM5 20h14v2H5a3 3 0 0 1-3-3V5h2v14a1 1 0 0 0 1 1Z"></path>
                 </svg>
-                签名
+                <span data-i18n="sign.form.submit">签名</span>
               </button>
               <p class="inline-status" id="inlineStatus" role="status" aria-live="polite"></p>
             </div>
@@ -107,48 +112,49 @@
       <section class="result-panel" aria-labelledby="resultTitle">
         <header class="result-header">
           <div>
-            <p class="eyebrow">Signature Result</p>
-            <h2 id="resultTitle">签名结果</h2>
+            <p class="eyebrow" data-i18n="sign.result.eyebrow">签名结果</p>
+            <h2 id="resultTitle" data-i18n="sign.result.title">签名结果</h2>
           </div>
           <div class="result-actions">
             <button class="secondary-button" id="openVerifyButton" type="button" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm0 2.1 6 2.25V11c0 3.9-2.4 7.55-6 8.85C8.4 18.55 6 14.9 6 11V6.35l6-2.25Zm-1 10.2 5.3-5.3 1.4 1.4-6.7 6.7-3.7-3.7 1.4-1.4 2.3 2.3Z"></path>
               </svg>
-              去验签
+              <span data-i18n="sign.result.openVerify">去验签</span>
             </button>
             <button class="secondary-button" id="copyResultButton" type="button" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M8 7a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3v-2a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-7a1 1 0 0 0-1 1H8Zm-5 3a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-7Zm3-1a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1H6Z"></path>
               </svg>
-              复制 JSON
+              <span data-i18n="sign.result.copyJson">复制 JSON</span>
             </button>
           </div>
         </header>
 
         <div class="result-grid">
           <div>
-            <span>Public Key</span>
+            <span data-i18n="sign.result.publicKey">公钥</span>
             <code id="resultPublicKey">-</code>
           </div>
           <div>
-            <span>Salt</span>
+            <span data-i18n="sign.result.salt">Salt</span>
             <code id="resultSalt">-</code>
           </div>
           <div>
-            <span>Original Message</span>
+            <span data-i18n="sign.result.message">原始消息</span>
             <code id="resultMessage">-</code>
           </div>
           <div>
-            <span>Signed Data</span>
+            <span data-i18n="sign.result.data">签名数据</span>
             <code id="resultData">-</code>
           </div>
         </div>
 
-        <pre class="raw-result" id="rawResult" aria-label="原始签名返回 JSON">尚未签名。</pre>
+        <pre class="raw-result" id="rawResult" data-i18n-aria-label="sign.result.rawLabel" aria-label="原始签名返回 JSON">尚未签名。</pre>
       </section>
     </main>
 
+    <script src="./i18n.js" defer></script>
     <script src="./app.js" defer></script>
   </body>
 </html>

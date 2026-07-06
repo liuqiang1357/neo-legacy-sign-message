@@ -17,6 +17,12 @@ const state = {
   latestResult: null,
 };
 
+const uiTextState = {
+  status: null,
+  chain: null,
+  inline: null,
+};
+
 const elements = {
   statusDot: document.querySelector("#statusDot"),
   connectionTitle: document.querySelector("#connectionTitle"),
@@ -44,15 +50,47 @@ const elements = {
   rawResult: document.querySelector("#rawResult"),
 };
 
+function t(key, params = {}) {
+  return window.neoLegacyI18n?.t(key, params) || key;
+}
+
 function setStatus(kind, title, detail = "") {
   elements.statusDot.className = `status-dot ${kind}`;
   elements.connectionTitle.textContent = title;
+  elements.connectionDetail.textContent = detail;
+  uiTextState.status = null;
+}
+
+function setStatusKey(kind, titleKey, detailKey = "", params = {}) {
+  uiTextState.status = { kind, titleKey, detailKey, params };
+  elements.statusDot.className = `status-dot ${kind}`;
+  elements.connectionTitle.textContent = t(titleKey, params);
+  elements.connectionDetail.textContent = detailKey ? t(detailKey, params) : "";
+}
+
+function setStatusKeyWithDetail(kind, titleKey, detail = "") {
+  uiTextState.status = { kind, titleKey, rawDetail: detail };
+  elements.statusDot.className = `status-dot ${kind}`;
+  elements.connectionTitle.textContent = t(titleKey);
   elements.connectionDetail.textContent = detail;
 }
 
 function setInlineStatus(message, kind = "") {
   elements.inlineStatus.textContent = message;
   elements.inlineStatus.className = `inline-status ${kind}`;
+  uiTextState.inline = null;
+}
+
+function setInlineStatusKey(messageKey, kind = "", params = {}) {
+  uiTextState.inline = { messageKey, kind, params };
+  elements.inlineStatus.textContent = messageKey ? t(messageKey, params) : "";
+  elements.inlineStatus.className = `inline-status ${kind}`;
+}
+
+function setInlineError(error) {
+  uiTextState.inline = { error, kind: "error" };
+  elements.inlineStatus.textContent = formatError(error);
+  elements.inlineStatus.className = "inline-status error";
 }
 
 function setChainStatus(kind, title, detail = "") {
@@ -60,12 +98,54 @@ function setChainStatus(kind, title, detail = "") {
   elements.chainAlert.className = `chain-alert ${kind}`;
   elements.chainAlertTitle.textContent = title;
   elements.chainAlertDetail.textContent = detail;
+  uiTextState.chain = null;
+}
+
+function setChainStatusKey(kind, titleKey, detailKey = "", params = {}) {
+  uiTextState.chain = { kind, titleKey, detailKey, params };
+  elements.chainAlert.hidden = false;
+  elements.chainAlert.className = `chain-alert ${kind}`;
+  elements.chainAlertTitle.textContent = t(titleKey, params);
+  elements.chainAlertDetail.textContent = detailKey ? t(detailKey, params) : "";
 }
 
 function clearChainStatus() {
   elements.chainAlert.hidden = true;
   elements.chainAlertTitle.textContent = "";
   elements.chainAlertDetail.textContent = "";
+  uiTextState.chain = null;
+}
+
+function setEmptyResultText() {
+  if (!state.latestResult) {
+    elements.rawResult.textContent = t("sign.result.empty");
+  }
+}
+
+function retranslateDynamicText() {
+  if (uiTextState.status) {
+    const { kind, titleKey, detailKey, params = {}, rawDetail } = uiTextState.status;
+    elements.statusDot.className = `status-dot ${kind}`;
+    elements.connectionTitle.textContent = t(titleKey, params);
+    elements.connectionDetail.textContent = rawDetail ?? (detailKey ? t(detailKey, params) : "");
+  }
+
+  if (uiTextState.chain) {
+    const { kind, titleKey, detailKey, params } = uiTextState.chain;
+    elements.chainAlert.hidden = false;
+    elements.chainAlert.className = `chain-alert ${kind}`;
+    elements.chainAlertTitle.textContent = t(titleKey, params);
+    elements.chainAlertDetail.textContent = detailKey ? t(detailKey, params) : "";
+  }
+
+  if (uiTextState.inline) {
+    const { messageKey, kind, params, error } = uiTextState.inline;
+    elements.inlineStatus.textContent = error ? formatError(error) : messageKey ? t(messageKey, params) : "";
+    elements.inlineStatus.className = `inline-status ${kind}`;
+  }
+
+  renderState();
+  setEmptyResultText();
 }
 
 function normalizeNetworkName(name) {
@@ -77,7 +157,7 @@ function isNeo2MainNet(info = state.networkInfo) {
 }
 
 function describeNetwork(info = state.networkInfo) {
-  if (!info) return "未检测到";
+  if (!info) return t("network.notDetected");
   const networkName = info.defaultNetwork || "Unknown";
 
   if (info.source === "n3") {
@@ -96,28 +176,31 @@ function applyDetectedNetworkState() {
   }
 
   if (state.networkInfo?.source === "neo2") {
-    setChainStatus(
+    setChainStatusKey(
       "error",
-      "当前不是 Neo2 MainNet",
-      `检测到 ${describeNetwork()}；本页只支持 Neo2 MainNet。`,
+      "sign.chain.neo2Unsupported.title",
+      "sign.chain.neo2Unsupported.detail",
+      { network: describeNetwork() },
     );
     return;
   }
 
   if (state.networkInfo?.source === "n3") {
-    setChainStatus(
+    setChainStatusKey(
       "error",
-      "当前是 N3 网络",
-      `检测到 ${describeNetwork()}；请切换到 Neo2 MainNet 后签名。`,
+      "sign.chain.n3.title",
+      "sign.chain.n3.detail",
+      { network: describeNetwork() },
     );
     return;
   }
 
-  setChainStatus("warning", "需要 Neo2 MainNet", "请确认 NeoLine 当前网络是 Neo2 MainNet。");
+  setChainStatusKey("warning", "sign.chain.default.title", "sign.chain.warning.detail");
 }
 
 function formatError(error) {
-  if (!error) return "Unknown error";
+  if (window.neoLegacyI18n?.formatError) return window.neoLegacyI18n.formatError(error);
+  if (!error) return t("shared.error.unknown");
   if (typeof error === "string") return error;
 
   const parts = [];
@@ -144,7 +227,7 @@ function formatAccountSummary(account) {
 
 function createNeoLineInstance() {
   if (!window.NEOLine || typeof window.NEOLine.Init !== "function") {
-    throw new Error("NeoLine Neo2 dAPI is not available.");
+    throw new Error(t("shared.error.neo2Unavailable"));
   }
 
   return new window.NEOLine.Init();
@@ -152,7 +235,7 @@ function createNeoLineInstance() {
 
 function createNeoLineN3Instance() {
   if (!window.NEOLineN3 || typeof window.NEOLineN3.Init !== "function") {
-    throw new Error("NeoLine N3 dAPI is not available.");
+    throw new Error(t("sign.error.n3Unavailable"));
   }
 
   return new window.NEOLineN3.Init();
@@ -172,7 +255,7 @@ function waitForNeoLine(timeoutMs = 8000) {
   return new Promise((resolve, reject) => {
     const timeoutId = window.setTimeout(() => {
       window.removeEventListener(READY_EVENT, onReady);
-      reject(new Error("NeoLine Neo2 dAPI was not detected. Install NeoLine and reload."));
+      reject(new Error(t("shared.error.neo2Timeout")));
     }, timeoutMs);
 
     function onReady() {
@@ -203,7 +286,7 @@ function waitForNeoLineN3(timeoutMs = 8000) {
   return new Promise((resolve, reject) => {
     const timeoutId = window.setTimeout(() => {
       window.removeEventListener(N3_READY_EVENT, onReady);
-      reject(new Error("NeoLine N3 dAPI was not detected."));
+      reject(new Error(t("sign.error.n3Unavailable")));
     }, timeoutMs);
 
     function onReady() {
@@ -230,7 +313,7 @@ function bindDapiEvents() {
     state.neoline.addEventListener(state.neoline.EVENT.DISCONNECTED, () => {
       state.account = null;
       renderState();
-      setStatus("ready", "NeoLine 已就绪", "钱包已断开，请重新连接账户。");
+      setStatusKey("ready", "sign.status.ready.title", "sign.status.ready.disconnectDetail");
     });
     if (state.neoline.EVENT.NETWORK_CHANGED) {
       state.neoline.addEventListener(state.neoline.EVENT.NETWORK_CHANGED, updateNeo2NetworkFromEvent);
@@ -250,7 +333,7 @@ function updateAccountFromEvent(account) {
   if (!account || !account.address) return;
   state.account = account;
   renderState();
-  setStatus("connected", "钱包已连接", formatAccountSummary(account));
+  setStatusKeyWithDetail("connected", "sign.status.connected.title", formatAccountSummary(account));
 }
 
 function updateNeo2NetworkFromEvent(network) {
@@ -268,7 +351,7 @@ function renderState() {
   elements.switchAccountButton.disabled = !state.neoline;
   elements.switchNetworkButton.disabled = state.chainReady || (!state.neoline && !state.neolineN3);
   elements.connectButton.disabled = !state.neoline && Boolean(state.neolineN3);
-  elements.connectButtonText.textContent = state.account ? "重新连接 NeoLine" : "连接 NeoLine";
+  elements.connectButtonText.textContent = t(state.account ? "sign.action.reconnect" : "sign.action.connect");
 }
 
 async function refreshWalletInfo() {
@@ -309,14 +392,14 @@ async function ensureNeo2MainNet() {
   if (state.chainReady) return;
 
   if (!state.neoline || typeof state.neoline.switchWalletNetwork !== "function") {
-    throw new Error("NeoLine provider does not expose switchWalletNetwork.");
+    throw new Error(t("sign.error.switchUnsupported"));
   }
 
   await state.neoline.switchWalletNetwork({ chainId: NEO2_MAINNET_CHAIN_ID });
   await refreshWalletInfo();
 
   if (!state.chainReady) {
-    throw new Error(`Current network is ${describeNetwork()}. Please switch to Neo2 MainNet.`);
+    throw new Error(t("sign.error.currentNetwork", { network: describeNetwork() }));
   }
 
   renderState();
@@ -334,25 +417,25 @@ async function getNetworkSwitchProvider() {
   if (neo2Result.status === "fulfilled") return neo2Result.value;
   if (n3Result.status === "fulfilled") return n3Result.value;
 
-  throw new Error("NeoLine dAPI was not detected.");
+  throw new Error(t("shared.error.dapiNotDetected"));
 }
 
 async function switchToNeo2MainNet() {
   if (state.chainReady) {
     clearChainStatus();
-    setInlineStatus("当前已是 Neo2 MainNet。", "success");
+    setInlineStatusKey("sign.inline.alreadyMainNet", "success");
     renderState();
     return;
   }
 
   elements.switchNetworkButton.disabled = true;
-  setChainStatus("warning", "正在切换到 Neo2 MainNet", "请在 NeoLine 弹窗中确认网络切换。");
-  setInlineStatus("正在请求 NeoLine 切换到 Neo2 MainNet...");
+  setChainStatusKey("warning", "sign.chain.switching.title", "sign.chain.switching.detail");
+  setInlineStatusKey("sign.inline.switching");
 
   try {
     const switchProvider = await getNetworkSwitchProvider();
     if (typeof switchProvider.switchWalletNetwork !== "function") {
-      throw new Error("NeoLine provider does not expose switchWalletNetwork.");
+      throw new Error(t("sign.error.switchUnsupported"));
     }
 
     await switchProvider.switchWalletNetwork({ chainId: NEO2_MAINNET_CHAIN_ID });
@@ -360,19 +443,19 @@ async function switchToNeo2MainNet() {
     if (switchProvider === state.neoline) {
       await refreshWalletInfo();
       if (!state.chainReady) {
-        throw new Error(`Current network is ${describeNetwork()}. Please switch to Neo2 MainNet.`);
+        throw new Error(t("sign.error.currentNetwork", { network: describeNetwork() }));
       }
 
       clearChainStatus();
-      setInlineStatus("已切换到 Neo2 MainNet。", "success");
+      setInlineStatusKey("sign.inline.switched", "success");
     } else {
-      setInlineStatus("已请求切换到 Neo2 MainNet，页面将刷新以加载 Neo2 dAPI。", "success");
+      setInlineStatusKey("sign.inline.switchedReload", "success");
       window.setTimeout(() => window.location.reload(), 800);
     }
   } catch (error) {
     state.chainReady = false;
-    setChainStatus("error", "未切换到 Neo2 MainNet", formatError(error));
-    setInlineStatus(formatError(error), "error");
+    setChainStatus("error", t("sign.chain.switchFailed.title"), formatError(error));
+    setInlineError(error);
   } finally {
     renderState();
   }
@@ -380,25 +463,25 @@ async function switchToNeo2MainNet() {
 
 async function connectWallet() {
   elements.connectButton.disabled = true;
-  setInlineStatus("正在连接 NeoLine...");
+  setInlineStatusKey("sign.inline.connecting");
 
   try {
     state.neoline = await waitForNeoLine();
     await refreshWalletInfo();
-    setStatus("ready", "NeoLine 已就绪", "正在检查当前网络并连接账户。");
+    setStatusKey("ready", "sign.status.ready.title", "sign.status.ready.checkingDetail");
 
     await ensureNeo2MainNet();
     state.account = await state.neoline.getAccount();
     await refreshWalletInfo();
 
     renderState();
-    setStatus("connected", "钱包已连接", formatAccountSummary(state.account));
-    setInlineStatus("连接成功，可以签名消息。", "success");
+    setStatusKeyWithDetail("connected", "sign.status.connected.title", formatAccountSummary(state.account));
+    setInlineStatusKey("sign.inline.connected", "success");
   } catch (error) {
     state.chainReady = false;
-    setChainStatus("error", "未切换到 Neo2 MainNet", formatError(error));
-    setStatus("error", "连接失败", formatError(error));
-    setInlineStatus(formatError(error), "error");
+    setChainStatus("error", t("sign.chain.switchFailed.title"), formatError(error));
+    setStatus("error", t("sign.status.connectFailed.title"), formatError(error));
+    setInlineError(error);
   } finally {
     elements.connectButton.disabled = false;
     renderState();
@@ -408,7 +491,7 @@ async function connectWallet() {
 function buildSignPayload() {
   const rawMessage = elements.messageInput.value;
   if (!rawMessage.trim()) {
-    throw new Error("Message 不能为空。");
+    throw new Error(t("sign.error.messageRequired"));
   }
 
   return { message: rawMessage };
@@ -426,25 +509,25 @@ async function signMessage(event) {
 
     const payload = buildSignPayload();
     elements.signButton.disabled = true;
-    setInlineStatus("正在确认 Neo2 MainNet...");
+    setInlineStatusKey("sign.inline.confirmingNetwork");
 
     try {
       await refreshWalletInfo();
       await ensureNeo2MainNet();
     } catch (error) {
       state.chainReady = false;
-      setChainStatus("error", "未切换到 Neo2 MainNet", formatError(error));
+      setChainStatus("error", t("sign.chain.switchFailed.title"), formatError(error));
       throw error;
     }
 
-    setInlineStatus("正在请求 NeoLine 签名...");
+    setInlineStatusKey("sign.inline.signing");
 
     const signedMessage = await state.neoline.signMessage(payload);
     state.latestResult = signedMessage;
     renderResult(signedMessage);
-    setInlineStatus("签名完成。", "success");
+    setInlineStatusKey("sign.inline.signed", "success");
   } catch (error) {
-    setInlineStatus(formatError(error), "error");
+    setInlineError(error);
   } finally {
     renderState();
   }
@@ -465,9 +548,9 @@ async function copyLatestResult() {
 
   try {
     await navigator.clipboard.writeText(JSON.stringify(state.latestResult, null, 2));
-    setInlineStatus("签名结果已复制。", "success");
+    setInlineStatusKey("sign.inline.copied", "success");
   } catch (error) {
-    setInlineStatus(formatError(error), "error");
+    setInlineError(error);
   }
 }
 
@@ -483,10 +566,10 @@ async function switchAccount() {
   try {
     state.account = await state.neoline.switchWalletAccount();
     renderState();
-    setStatus("connected", "钱包已连接", formatAccountSummary(state.account));
-    setInlineStatus("账户已切换。", "success");
+    setStatusKeyWithDetail("connected", "sign.status.connected.title", formatAccountSummary(state.account));
+    setInlineStatusKey("sign.inline.accountSwitched", "success");
   } catch (error) {
-    setInlineStatus(formatError(error), "error");
+    setInlineError(error);
   }
 }
 
@@ -501,6 +584,9 @@ function bindUiEvents() {
 
 async function boot() {
   bindUiEvents();
+  setStatusKey("warning", "sign.status.waiting.title", "sign.status.waiting.detail");
+  setChainStatusKey("warning", "sign.chain.default.title", "sign.chain.default.detail");
+  setEmptyResultText();
 
   const [neo2Result, n3Result] = await Promise.allSettled([
     waitForNeoLine(2500),
@@ -514,9 +600,9 @@ async function boot() {
 
     state.neoline = neo2Result.value;
     await refreshWalletInfo();
-    setStatus("ready", "NeoLine 已就绪", "请连接 Neo2 MainNet 账户。");
-    setInlineStatus(
-      state.chainReady ? "已检测到 Neo2 MainNet。" : "当前网络不是 Neo2 MainNet，请先切换。",
+    setStatusKey("ready", "sign.status.ready.title", "sign.status.ready.connectDetail");
+    setInlineStatusKey(
+      state.chainReady ? "sign.inline.detectedMainNet" : "sign.inline.networkNotMainNet",
       state.chainReady ? "success" : "error",
     );
   } catch {
@@ -527,16 +613,18 @@ async function boot() {
         state.networkInfo = { source: "n3", defaultNetwork: "Unknown" };
         applyDetectedNetworkState();
       }
-      setStatus("error", "当前不是 Neo2 dAPI", "检测到 NeoLine N3 dAPI，请切换到 Neo2 MainNet。");
-      setInlineStatus("当前是 NeoLine N3 dAPI，不能直接签 Neo2 message。", "error");
+      setStatusKey("error", "sign.status.notNeo2Dapi.title", "sign.status.notNeo2Dapi.detail");
+      setInlineStatusKey("sign.inline.n3Dapi", "error");
     } else {
-      setStatus("error", "未检测到 NeoLine", "安装 NeoLine 扩展后刷新页面。");
-      setChainStatus("error", "未检测到 Neo2 dAPI", "本页需要 NeoLine Neo2 dAPI；如果钱包在 N3，请切换回 Neo2 MainNet 后刷新。");
-      setInlineStatus("未检测到 NeoLine Neo2 dAPI。", "error");
+      setStatusKey("error", "sign.status.notDetected.title", "sign.status.notDetected.detail");
+      setChainStatusKey("error", "sign.status.notNeo2Dapi.title", "sign.status.notNeo2Dapi.detail");
+      setInlineStatusKey("sign.inline.neo2Missing", "error");
     }
   } finally {
     renderState();
   }
 }
+
+window.addEventListener("neoLegacyLanguageChange", retranslateDynamicText);
 
 boot();

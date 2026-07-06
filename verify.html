@@ -3,13 +3,13 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Neo Legacy Message Verifier</title>
+    <title data-i18n="verify.documentTitle">Neo Legacy 消息验签</title>
     <link rel="stylesheet" href="./styles.css">
   </head>
   <body>
     <main class="app-shell">
       <section class="workspace">
-        <aside class="status-panel" aria-label="验签状态">
+        <aside class="status-panel" data-i18n-aria-label="verify.aria.status" aria-label="验签状态">
           <div class="brand-lockup">
             <svg class="brand-mark" viewBox="0 0 64 64" role="img" aria-label="Neo Legacy">
               <path d="M12 16 34 7l18 9v33l-22 9-18-9V16Z" fill="#58bf73"></path>
@@ -19,14 +19,19 @@
             </svg>
             <div>
               <p class="eyebrow">Neo2 dAPI</p>
-              <h1>Legacy Verify Message</h1>
+              <h1 data-i18n="verify.title">Legacy 消息验签</h1>
             </div>
           </div>
 
-          <nav class="page-nav" aria-label="页面导航">
-            <a class="page-link" href="./index.html">签名</a>
-            <a class="page-link active" href="./verify.html">验签</a>
+          <nav class="page-nav" data-i18n-aria-label="nav.label" aria-label="页面导航">
+            <a class="page-link" href="./index.html" data-i18n="nav.sign">签名</a>
+            <a class="page-link active" href="./verify.html" data-i18n="nav.verify">验签</a>
           </nav>
+
+          <div class="language-switch" data-i18n-aria-label="language.label" aria-label="语言" role="group">
+            <button class="language-option" type="button" data-lang-option="zh" data-i18n="language.zh">中文</button>
+            <button class="language-option" type="button" data-lang-option="en" data-i18n="language.en">EN</button>
+          </div>
 
           <div class="connection-summary">
             <span class="status-dot" id="verifyStatusDot" aria-hidden="true"></span>
@@ -38,11 +43,11 @@
 
           <dl class="meta-list">
             <div>
-              <dt>Provider</dt>
+              <dt data-i18n="meta.provider">钱包</dt>
               <dd id="verifyProviderName">-</dd>
             </div>
             <div>
-              <dt>Account</dt>
+              <dt data-i18n="meta.account">账户</dt>
               <dd id="verifyAccountAddress">-</dd>
             </div>
           </dl>
@@ -51,23 +56,23 @@
         <section class="signer-panel" aria-labelledby="verifyTitle">
           <header class="panel-header">
             <div>
-              <p class="eyebrow">Signature Input</p>
-              <h2 id="verifyTitle">粘贴签名结果并验签</h2>
+              <p class="eyebrow" data-i18n="verify.panelEyebrow">签名输入</p>
+              <h2 id="verifyTitle" data-i18n="verify.panelTitle">粘贴签名结果并验签</h2>
             </div>
           </header>
 
           <form class="message-form" id="verifyForm">
-            <label class="field-label" for="signatureJsonInput">签名结果 JSON</label>
-            <textarea id="signatureJsonInput" rows="8" spellcheck="false" placeholder='粘贴 signMessage 返回结果，例如 {"publicKey":"...","data":"...","salt":"","message":"Hello world"}'></textarea>
+            <label class="field-label" for="signatureJsonInput" data-i18n="verify.form.label">签名结果 JSON</label>
+            <textarea id="signatureJsonInput" rows="8" spellcheck="false" data-i18n-placeholder="verify.form.placeholder" placeholder='粘贴 signMessage 返回结果，例如 {"publicKey":"...","data":"...","salt":"","message":"Hello world"}'></textarea>
 
             <div class="actions-row compact-actions">
               <button class="primary-button sign-button" id="verifyButton" type="submit">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm0 2.1 6 2.25V11c0 3.9-2.4 7.55-6 8.85C8.4 18.55 6 14.9 6 11V6.35l6-2.25Zm-1 10.2 5.3-5.3 1.4 1.4-6.7 6.7-3.7-3.7 1.4-1.4 2.3 2.3Z"></path>
                 </svg>
-                验签
+                <span data-i18n="verify.form.submit">验签</span>
               </button>
-              <button class="icon-button" id="clearSignatureButton" type="button" title="清空" aria-label="清空">
+              <button class="icon-button" id="clearSignatureButton" type="button" data-i18n-title="shared.actions.clear" data-i18n-aria-label="shared.actions.clear" title="清空" aria-label="清空">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M7 4V2h10v2h5v2h-2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6H2V4h5Zm-1 2v14h12V6H6Zm3 3h2v8H9V9Zm4 0h2v8h-2V9Z"></path>
                 </svg>
@@ -81,8 +86,8 @@
       <section class="result-panel" aria-labelledby="verifyResultTitle">
         <header class="result-header">
           <div>
-            <p class="eyebrow">Verification Result</p>
-            <h2 id="verifyResultTitle">验签结果</h2>
+            <p class="eyebrow" data-i18n="verify.result.eyebrow">验签结果</p>
+            <h2 id="verifyResultTitle" data-i18n="verify.result.title">验签结果</h2>
           </div>
         </header>
 
@@ -93,6 +98,7 @@
       </section>
     </main>
 
+    <script src="./i18n.js" defer></script>
     <script src="./verify.js" defer></script>
   </body>
 </html>

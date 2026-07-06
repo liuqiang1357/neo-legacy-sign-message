@@ -15,6 +15,7 @@ const publicFiles = new Map([
   ["/index.html", "index.html"],
   ["/verify.html", "verify.html"],
   ["/styles.css", "styles.css"],
+  ["/i18n.js", "i18n.js"],
   ["/app.js", "app.js"],
   ["/verify.js", "verify.js"],
 ]);
